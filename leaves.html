@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>掃落葉</title>
+  <title>掃落葉 (Leaf Sweeping Game)</title>
   <style>
     :root{--radius:16px}
     *{box-sizing:border-box}
@@ -28,15 +28,14 @@
       z-index:10;
     }
     .badge{background:#eef2ff;color:#3730a3;border-radius:999px;padding:6px 10px;font-weight:700}
-    .btn{appearance:none;border:0;border-radius:999px;padding:10px 14px;font-weight:700;cursor:pointer}
-    .btn.primary{background:#10b981;color:#fff;box-shadow:0 6px 20px rgba(16,185,129,.35)}
-    .btn:active{transform:translateY(1px)}
 
     .leaf{
       position:absolute; display:grid; place-items:center;
-      width:56px; height:56px; border-radius:50%; cursor:pointer;
+      width:56px; height:56px; border-radius:50%;
       transition: transform .15s ease, opacity .25s ease;
       will-change: transform, opacity;
+      /* 🔹 放大掃把游標 (64px) */
+      cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><text y='48' font-size='48'>🧹</text></svg>") 0 48, auto;
     }
     .leaf span{font-size: clamp(28px, 4vw, 64px); filter: drop-shadow(0 2px 2px rgba(0,0,0,.15));}
     .leaf:hover{ transform: scale(1.06) rotate(var(--rot, 0deg)); }
@@ -49,21 +48,23 @@
                  width:min(90vw,520px); text-align:center; box-shadow:0 12px 40px rgba(0,0,0,.18); }
     .toast h2{ margin:0 0 10px; font-size:24px }
     .toast p{ margin:0 0 16px; color:#334155 }
+    .btn{appearance:none;border:0;border-radius:999px;padding:10px 14px;font-weight:700;cursor:pointer}
+    .btn.primary{background:#10b981;color:#fff;box-shadow:0 6px 20px rgba(16,185,129,.35)}
+    .btn:active{transform:translateY(1px)}
   </style>
 </head>
 <body>
-  <div class="stage" id="stage" aria-label="掃落葉遊戲" role="group">
+  <div class="stage" id="stage" aria-label="掃落葉遊戲 (Leaf Sweeping Game)" role="group">
     <div class="hud" aria-live="polite">
-      <span class="badge" id="counter">剩餘：15</span>
-      <button class="btn primary" id="restart" type="button" title="重新開始">再撒一次落葉</button>
+      <span class="badge" id="counter">剩餘：15 (Remaining: 15)</span>
     </div>
   </div>
 
   <div id="toast" class="toast" role="dialog" aria-modal="true" aria-labelledby="doneTitle" aria-describedby="doneDesc">
     <div class="box">
-      <h2 id="doneTitle">清掃完畢 🍂✅</h2>
-      <p id="doneDesc">你已經把 15 片落葉全部清理乾淨！</p>
-      <button id="playAgain" class="btn primary" type="button">再來一局</button>
+      <h2 id="doneTitle">清掃完畢 🍂✅ (Cleaning Complete)</h2>
+      <p id="doneDesc">你已經把 15 片落葉全部清理乾淨！可以去上班了！<br>(You have swept all 15 leaves! Time to go to work!)</p>
+      <button id="closeGame" class="btn primary" type="button">關閉 (Close)</button>
     </div>
   </div>
 
@@ -73,16 +74,15 @@
       const EMOJIS = ['🍁','🍂','🍃'];
       const stage = document.getElementById('stage');
       const counterEl = document.getElementById('counter');
-      const restartBtn = document.getElementById('restart');
       const toast = document.getElementById('toast');
-      const playAgain = document.getElementById('playAgain');
+      const closeGame = document.getElementById('closeGame');
 
       let remaining = TOTAL;
 
       function rand(min, max){ return Math.random() * (max - min) + min; }
 
       function updateCounter(){
-        counterEl.textContent = `剩餘：${remaining}`;
+        counterEl.textContent = `剩餘：${remaining} (Remaining: ${remaining})`;
       }
 
       function clearLeaves(){
@@ -95,23 +95,21 @@
         updateCounter();
 
         const rect = stage.getBoundingClientRect();
-        const margin = 16; // 讓葉子不要貼邊
-        const hudHeight = 70; // 粗略避免覆蓋 HUD
+        const margin = 16; 
+        const hudHeight = 70; 
 
         for(let i=0;i<TOTAL;i++){
           const leaf = document.createElement('button');
           leaf.className = 'leaf';
           leaf.type = 'button';
-          leaf.setAttribute('aria-label','落葉，點擊清掃');
+          leaf.setAttribute('aria-label','落葉，點擊清掃 (Leaf, click to sweep)');
           const span = document.createElement('span');
           span.textContent = EMOJIS[Math.floor(Math.random()*EMOJIS.length)];
           leaf.appendChild(span);
 
-          // 隨機大小（以字級驅動）
           const size = Math.round(rand(42, 78));
           span.style.fontSize = size + 'px';
 
-          // 隨機位置（避免超出視窗）
           const maxLeft = rect.width - size - margin;
           const maxTop  = rect.height - size - margin;
           const left = Math.max(margin, rand(margin, maxLeft));
@@ -119,12 +117,10 @@
           leaf.style.left = left + 'px';
           leaf.style.top = top + 'px';
 
-          // 隨機旋轉
           const rot = Math.round(rand(-20, 20));
           leaf.style.setProperty('--rot', rot + 'deg');
           leaf.style.transform = `rotate(${rot}deg)`;
 
-          // 點擊移除
           leaf.addEventListener('click', () => {
             if(leaf.classList.contains('gone')) return;
             leaf.classList.add('gone');
@@ -141,15 +137,10 @@
         toast.classList.add('show');
       }
 
-      function restart(){
+      closeGame.addEventListener('click', () => {
         toast.classList.remove('show');
-        dropLeaves();
-      }
+      });
 
-      restartBtn.addEventListener('click', restart);
-      playAgain.addEventListener('click', restart);
-
-      // 鍵盤清掃（可用 Tab 選取葉子後按 Enter/Space）
       stage.addEventListener('keydown', (e) => {
         const tgt = e.target;
         if(tgt.classList && tgt.classList.contains('leaf') && (e.code==='Enter' || e.code==='Space')){
@@ -158,10 +149,8 @@
         }
       });
 
-      // 初始化
       dropLeaves();
       window.addEventListener('resize', () => {
-        // 視窗大小改變時重新撒落葉，維持體驗
         dropLeaves();
       });
     })();
